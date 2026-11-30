@@ -1,0 +1,14 @@
+[Unit]
+Description=Apply Wi-Fi settings from the boot partition
+RequiresMountsFor=/boot
+# Install the Wi-Fi config before wpa_supplicant reads it.
+Before=wpa_supplicant@wlan0.service
+# Run only when there is a new Wi-Fi config on the boot partition.
+ConditionPathExists=/boot/wpa_supplicant.conf
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/plexus-bootconfig
+
+[Install]
+WantedBy=multi-user.target

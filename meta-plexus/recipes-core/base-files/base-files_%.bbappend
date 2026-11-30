@@ -16,4 +16,14 @@ esac
 export LANG
 EOF
     echo 'LANG=C.UTF-8' > ${D}${sysconfdir}/locale.conf
+
+    # Admin commands (ip, fdisk, ...) live in /usr/sbin and /sbin. The stock
+    # profile only adds those for root; add them for every user, like Debian.
+    cat > ${D}${sysconfdir}/profile.d/plexus-path.sh <<'EOF'
+case ":$PATH:" in
+    *:/usr/sbin:*) ;;
+    *) PATH=$PATH:/usr/local/sbin:/usr/sbin:/sbin ;;
+esac
+export PATH
+EOF
 }

@@ -16,7 +16,8 @@
 ---
 
 PlexusOS boots a Raspberry Pi 4 into a small, headless systemd system that
-joins your Wi-Fi and accepts SSH within about 30 seconds. It is built from
+joins your Wi-Fi and accepts SSH within about 30 seconds. Like Raspberry Pi OS,
+you set up Wi-Fi by dropping a `wpa_supplicant.conf` on the SD card after flashing. It is built from
 source with the Yocto Project, so every byte on the SD card is accounted for
 and the whole OS is described by one small layer, `meta-plexus`.
 
@@ -24,11 +25,15 @@ and the whole OS is described by one small layer, `meta-plexus`.
 |---|---|
 | **Base** | Yocto Project 6.0 "Wrynose" LTS (`yocto-6.0.4`) + `meta-raspberrypi` + `meta-oe` |
 | **Kernel** | Linux 6.18 (Raspberry Pi fork), 64-bit |
-| **Init** | systemd, systemd-networkd |
-| **Networking** | Wi-Fi (WPA2/WPA3-transition) with static IP or DHCP; Ethernet via DHCP |
-| **Remote access** | SSH (dropbear) |
+| **Init** | systemd, systemd-networkd, journald (logs in RAM) |
+| **Networking** | Wi-Fi (WPA2/WPA3-transition) and Ethernet; DHCP or static; answers to `plexus.local` (mDNS) |
+| **Remote access** | SSH (dropbear), key-only; login user with `sudo`, root locked |
 | **Packages** | `.deb`, with `apt` and `dpkg` on the device |
-| **Image size** | ~46 MB compressed; the root filesystem grows to fill the SD card on first boot |
+| **Userland** | GNU coreutils, grep, sed, gawk, findutils, procps, util-linux, iproute2, bash + completion |
+| **Tools** | `curl`, `git`, `htop`, `tmux`, `rsync`, `nano`, `vcgencmd`/`pinctrl`, `lsusb`, `sftp-server` |
+| **Development** | `g++`/`gcc` 15 (C++20), `make` on the device |
+| **Memory** | ~70 MB RAM used at idle; zram compressed swap |
+| **Image size** | ~128 MB compressed, ~530 MB installed; the root filesystem grows to fill the SD card on first boot |
 
 ## Download
 
@@ -45,39 +50,52 @@ Prebuilt images are published on the
 sha256sum -c SHA256SUMS --ignore-missing
 ```
 
-> [!IMPORTANT]
-> Wi-Fi credentials are compiled into the image at build time, so release
-> images can't include them. To use Wi-Fi, [build your own
-> image](#build-from-source) with your network set in `local.conf`.
-
 ## Quick start
 
 1. **Flash.** Open [Raspberry Pi Imager](https://www.raspberrypi.com/software/),
    choose **Choose OS → Use custom**, and pick the `.img.xz` file.
    Skip Imager's *OS customisation*: it only applies to Raspberry Pi OS.
-2. **Boot.** Insert the card and power on. The Pi is ready in about 30 s.
-3. **Connect.**
+2. **Add Wi-Fi.** Re-insert the card in your computer. A drive named
+   **boot** appears. Create `wpa_supplicant.conf` in it:
+   ```
+   country=US
+   network={
+       ssid="YourNetworkName"
+       psk="YourPassword"
+   }
+   ```
+   Set `country` to your two-letter country code. A `wpa_supplicant.conf`
+   made for Raspberry Pi OS also works. Skip this step for Ethernet only.
+3. **Boot.** Insert the card and power on. The Pi applies the file, deletes
+   it from the boot partition, and is ready in about 30 s. Find its address
+   on your router's client list.
+4. **Connect** with the SSH key you set in `PLEXUS_USER_SSH_KEY`
+   (see [Login user](#login-user)):
    ```bash
-   ssh root@<pi-ip>          # no password on development builds
+   ssh <user>@plexus.local   # or <user>@<pi-ip>; key-only, no passwords
    ```
    You'll see:
    ```
      PlexusOS 0.1 (genesis)
      Built by Harnish Patel
    ```
-4. **Check it.**
+5. **Check it.**
    ```bash
    cat /etc/os-release                      # NAME="PlexusOS"
    networkctl                               # wlan0: routable
    systemctl status wpa_supplicant@wlan0    # active (running)
    ```
 
+To change Wi-Fi later, put a new `wpa_supplicant.conf` on the boot partition
+(or edit `/etc/wpa_supplicant/wpa_supplicant-wlan0.conf` on the Pi) and reboot.
+For a fixed address, set a DHCP reservation for the Pi on your router.
+
 Tip: add an alias to `~/.ssh/config` on your computer so `ssh plexus` works:
 
 ```
 Host plexus
     HostName <pi-ip>
-    User root
+    User <user>
 ```
 
 ## Build from source
@@ -129,21 +147,7 @@ git clone https://github.com/harnishpatel10/plexusos.git && cd plexusos
 `build/conf/local.conf` and `build/conf/bblayers.conf`. It runs once; later
 runs keep your edits.
 
-### 3. Set your Wi-Fi
-
-Edit `build/conf/local.conf`:
-
-```
-WIFI_SSID = "YourNetworkName"
-WIFI_PSK = "YourPassword"
-WIFI_COUNTRY = "US"
-```
-
-Keep the double quotes around each value. The values themselves can't contain
-a `"`, and the password must be 8–63 characters. `build/` is git-ignored, so
-the password never reaches the repository.
-
-### 4. Build
+### 3. Build
 
 ```bash
 source layers/openembedded-core/oe-init-build-env build
@@ -152,25 +156,48 @@ bitbake plexus-image
 
 The image is written to
 `build/tmp/deploy/images/raspberrypi4-64/plexus-image-raspberrypi4-64.rootfs.wic.xz`.
-Copy it with `cp -L`: the file is a symlink.
+Copy it with `cp -L`: the file is a symlink. Flash it, then follow
+[Quick start](#quick-start) from step 2.
 
 ## Configuration
+
+### Login user
+
+SSH is **key-only** and **root can't log in** (root has no password; use
+`sudo`). Set your user in `build/conf/auto.conf` (bitbake reads it
+automatically, and `build/` is git-ignored):
+
+```
+PLEXUS_USER = "alice"
+PLEXUS_USER_FULLNAME = "Alice Example"
+PLEXUS_USER_PASSWORD_HASH = "<output of: openssl passwd -6>"
+PLEXUS_USER_SSH_KEY = "<contents of ~/.ssh/id_ed25519.pub>"
+
+# Optional: static IPv4 on wlan0 (default DHCP)
+PLEXUS_WIFI_ADDRESS = "192.168.1.50/24"
+PLEXUS_WIFI_GATEWAY = "192.168.1.1"
+PLEXUS_WIFI_DNS = "192.168.1.1 1.1.1.1"
+```
+
+The user is in the `wheel` group, which may use `sudo`, and in `video`, `gpio`,
+`i2c`, `spi`, `dialout`, `audio` and `input` for hardware access (`vcgencmd`,
+GPIO, USB serial, ...) without `sudo`. The password is used
+for `sudo` and the serial console, never for SSH. Only its hash is stored.
+
+> [!WARNING]
+> Without `PLEXUS_USER` and `PLEXUS_USER_SSH_KEY` nobody can log in over SSH.
+
+### Build settings
 
 Set these in `build/conf/local.conf` and re-run `bitbake plexus-image`. Only the
 affected recipes rebuild.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `WIFI_SSID` | *(required)* | Network name |
-| `WIFI_PSK` | *(required)* | Password, 8–63 characters |
-| `WIFI_COUNTRY` | `US` | Regulatory domain (ISO 3166 code) |
-| `WIFI_ADDRESS` | `192.168.0.157/24` | Static IPv4 for `wlan0`. Set to `""` for DHCP. |
-| `WIFI_GATEWAY` | `192.168.0.1` | Default gateway (static mode) |
-| `WIFI_DNS` | `192.168.0.1 1.1.1.1` | DNS servers, space-separated (static mode) |
 | `PACKAGE_FEED_URIS` | `http://192.168.0.178:8000` | `apt` repository the device uses (your build machine) |
 | `BB_NUMBER_THREADS` / `PARALLEL_MAKE` | `4` / `-j 4` | Build parallelism. Raise these on hosts with more RAM. |
 
-The network defaults match the author's LAN. Override them for yours.
+The feed address matches the author's LAN. Override it for yours.
 
 ## Installing packages
 
@@ -211,39 +238,43 @@ plexusos/
     │   ├── layer.conf
     │   └── distro/plexusos.conf               # distro policy: systemd, .deb, feed
     ├── recipes-core/
-    │   ├── images/plexus-image.bb             # what goes into the image
+    │   ├── images/plexus-image.bb             # what goes into the image, login user + sudo
     │   ├── base-files/base-files_%.bbappend   # login banner
     │   ├── plexus-growfs/                     # first boot: grow root to fill the card
     │   └── os-release/os-release.bbappend     # /etc/os-release fields
+    ├── recipes-bsp/
+    │   └── plexus-hwaccess/                   # hardware groups, udev rules, no camera drivers
     └── recipes-connectivity/
-        └── plexus-wifi/plexus-wifi.bb         # Wi-Fi auto-join + IP config
+        └── plexus-bootconfig/                 # Wi-Fi from the boot partition
 ```
 
 ## Troubleshooting
 
 | Symptom | Check |
 |---|---|
-| Pi not on the network | Green LED flickers during boot? If yes, connect a serial console (115200 baud, GPIO14/15, pins 8/10) or Ethernet and run `journalctl -u wpa_supplicant@wlan0 -b`. |
-| `WRONG_KEY` / `4-Way Handshake failed` | Wrong `WIFI_PSK`. |
+| Pi not on the network | Green LED flickers during boot? If yes, connect a serial console (115200 baud, GPIO14/15, pins 8/10) or Ethernet and run `journalctl -u plexus-bootconfig -u wpa_supplicant@wlan0 -b`. Check the file is named exactly `wpa_supplicant.conf` (not `.conf.txt`). |
+| `WRONG_KEY` / `4-Way Handshake failed` | Wrong `psk` in `wpa_supplicant.conf`. |
 | SSH warns *host identification has changed* | Expected after re-flashing: `ssh-keygen -R <pi-ip>`. |
 | bitbake: *User namespaces are not usable* | Apply the AppArmor profile above, or `sudo sysctl kernel.apparmor_restrict_unprivileged_userns=0`. |
 | Build fails while fetching | Network hiccup. Run `bitbake plexus-image` again. |
 
 ## Security notes
 
-This is a **development** configuration:
+Things to know:
 
-- `root` can log in with **no password**. Remove the `empty-root-password …`
-  line from `plexus-image.bb` before putting the Pi on a network you don't control.
+- SSH accepts keys only; password and root logins are refused. Root's
+  password is locked, so `sudo` is the only way to root.
 - The Wi-Fi password is stored in plain text, readable by root, in
   `/etc/wpa_supplicant/wpa_supplicant-wlan0.conf`. Anyone with the SD card can
-  read it.
+  read it. Images contain no Wi-Fi credentials, but builds with a login user
+  contain its password hash and public key: don't publish those.
 - The package feed is plain HTTP and unsigned. Use it on trusted networks only.
 
 ## Roadmap
 
-- [ ] Wi-Fi configured at first boot from the boot partition, so release images carry no credentials
-- [ ] Non-root user with `sudo`
+- [x] Wi-Fi configured from the boot partition, so release images carry no credentials
+- [ ] Tailscale
+- [x] Non-root user with `sudo` (`build/conf/auto.conf`)
 - [ ] Bluetooth
 - [ ] CI builds
 

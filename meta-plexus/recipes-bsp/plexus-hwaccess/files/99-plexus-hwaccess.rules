@@ -1,0 +1,15 @@
+# Let the login user reach Pi hardware without sudo, like Raspberry Pi OS:
+# members of video/gpio/i2c/spi get the matching devices.
+
+# VideoCore mailbox (vcgencmd), VCHIQ, DMA heaps
+KERNEL=="vcio*", GROUP="video", MODE="0660"
+KERNEL=="vchiq", GROUP="video", MODE="0660"
+SUBSYSTEM=="dma_heap", GROUP="video", MODE="0660"
+
+# GPIO character devices and /dev/gpiomem
+SUBSYSTEM=="gpio", KERNEL=="gpiochip*", GROUP="gpio", MODE="0660"
+KERNEL=="gpiomem*", GROUP="gpio", MODE="0660"
+
+# I2C and SPI (appear once enabled in config.txt)
+SUBSYSTEM=="i2c-dev", GROUP="i2c", MODE="0660"
+SUBSYSTEM=="spidev", GROUP="spi", MODE="0660"

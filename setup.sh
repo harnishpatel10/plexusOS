@@ -45,12 +45,6 @@ INHERIT += "rm_work"
 # Serial console on GPIO14/15 (pins 8/10) for debugging boot.
 ENABLE_UART = "1"
 
-# Wi-Fi the Pi joins on boot (WPA2). Fill these in before building.
-# Don't use a double quote (") in either value.
-WIFI_SSID = ""
-WIFI_PSK = ""
-WIFI_COUNTRY = "US"
-
 CONF_VERSION = "2"
 EOF
 fi
@@ -72,8 +66,7 @@ EOF
 fi
 
 echo
-echo "Setup done. First set WIFI_SSID and WIFI_PSK in build/conf/local.conf."
-echo "Then build:"
+echo "Setup done. Build with:"
 echo "  cd $TOP"
 echo "  source layers/openembedded-core/oe-init-build-env build"
 echo "  bitbake plexus-image"
