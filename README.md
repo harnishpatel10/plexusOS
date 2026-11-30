@@ -121,7 +121,7 @@ sudo apparmor_parser -r /etc/apparmor.d/bitbake
 ### 2. Fetch layers and create the build config
 
 ```bash
-git clone <this-repo-url> plexusos && cd plexusos
+git clone https://github.com/harnishpatel10/plexusos.git && cd plexusos
 ./setup.sh
 ```
 
