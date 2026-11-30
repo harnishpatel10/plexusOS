@@ -1,0 +1,13 @@
+[Unit]
+Description=Grow root partition and filesystem to fill the SD card
+After=systemd-remount-fs.service
+# Runs only until it has succeeded once.
+ConditionPathExists=!/var/lib/plexus-growfs/done
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/plexus-growfs
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

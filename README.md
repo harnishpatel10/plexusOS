@@ -22,13 +22,13 @@ and the whole OS is described by one small layer, `meta-plexus`.
 
 | | |
 |---|---|
-| **Base** | Yocto Project 6.0 "Wrynose" LTS (`yocto-6.0.4`) + `meta-raspberrypi` |
+| **Base** | Yocto Project 6.0 "Wrynose" LTS (`yocto-6.0.4`) + `meta-raspberrypi` + `meta-oe` |
 | **Kernel** | Linux 6.18 (Raspberry Pi fork), 64-bit |
 | **Init** | systemd, systemd-networkd |
 | **Networking** | Wi-Fi (WPA2/WPA3-transition) with static IP or DHCP; Ethernet via DHCP |
 | **Remote access** | SSH (dropbear) |
 | **Packages** | `.deb`, with `apt` and `dpkg` on the device |
-| **Image size** | ~43 MB compressed, ~360 MB on the card |
+| **Image size** | ~46 MB compressed; the root filesystem grows to fill the SD card on first boot |
 
 ## Download
 
@@ -187,8 +187,10 @@ apt install htop nano
 dpkg -i some-package_1.0_arm64.deb   # a single .deb also works
 ```
 
-Any recipe Yocto can build can be installed this way. Built `.deb` files are in
-`build/tmp/deploy/deb/`.
+Any recipe in the configured layers can be installed this way: OpenEmbedded-Core
+plus `meta-oe` (for example `btop`, `htop`, `nano`, `tmux`, `vim`, `curl`,
+`python3`). Search with `bitbake-layers show-recipes '*name*'`. Built `.deb`
+files are in `build/tmp/deploy/deb/`.
 
 > [!NOTE]
 > Packages from Debian or Raspberry Pi OS repositories are not compatible.
@@ -211,6 +213,7 @@ plexusos/
     ├── recipes-core/
     │   ├── images/plexus-image.bb             # what goes into the image
     │   ├── base-files/base-files_%.bbappend   # login banner
+    │   ├── plexus-growfs/                     # first boot: grow root to fill the card
     │   └── os-release/os-release.bbappend     # /etc/os-release fields
     └── recipes-connectivity/
         └── plexus-wifi/plexus-wifi.bb         # Wi-Fi auto-join + IP config
@@ -241,7 +244,6 @@ This is a **development** configuration:
 
 - [ ] Wi-Fi configured at first boot from the boot partition, so release images carry no credentials
 - [ ] Non-root user with `sudo`
-- [ ] Grow the root partition to fill the SD card
 - [ ] Bluetooth
 - [ ] CI builds
 

@@ -7,6 +7,12 @@ All notable changes to PlexusOS are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Root partition and filesystem grow to fill the SD card on first boot
+  (`plexus-growfs`, one-shot systemd service).
+- `meta-oe` layer from meta-openembedded: `btop`, `htop`, `nano`, `tmux` and
+  thousands more packages for `apt install`.
+- UTF-8 by default (`LANG=C.UTF-8`) for login shells and services, so
+  tools like `btop` start without extra flags.
 - `apt` / `dpkg` on the device. Packages are built as `.deb` and served from
   the build machine with `serve-packages.sh`.
 - Static IPv4 on `wlan0` (`WIFI_ADDRESS`, `WIFI_GATEWAY`, `WIFI_DNS`); set

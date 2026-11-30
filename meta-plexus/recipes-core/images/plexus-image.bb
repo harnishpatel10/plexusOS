@@ -18,6 +18,9 @@ IMAGE_INSTALL += "linux-firmware-rpidistro-bcm43455 plexus-wifi"
 # vendor module for the Pi's Cypress chip. regdb lets WIFI_COUNTRY take effect.
 IMAGE_INSTALL += "kernel-module-brcmfmac kernel-module-brcmfmac-cyw wireless-regdb-static"
 
+# First boot: grow the root partition + filesystem to fill the SD card.
+IMAGE_INSTALL += "plexus-growfs"
+
 # DEV ONLY: root login with no password (serial + SSH). Remove before flying.
 IMAGE_FEATURES += "empty-root-password allow-empty-password allow-root-login"
 

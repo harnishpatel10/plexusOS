@@ -6,6 +6,7 @@ set -euo pipefail
 TOP="$(cd "$(dirname "$0")" && pwd)"
 YOCTO_TAG="yocto-6.0.4"   # Wrynose LTS point release
 RPI_BRANCH="wrynose"
+OE_BRANCH="wrynose"      # meta-openembedded (btop, htop, nano, tmux, ...)
 
 mkdir -p "$TOP/layers"
 cd "$TOP/layers"
@@ -20,6 +21,7 @@ clone https://git.openembedded.org/bitbake           "$YOCTO_TAG"  bitbake
 clone https://git.openembedded.org/openembedded-core "$YOCTO_TAG"  openembedded-core
 clone https://git.yoctoproject.org/meta-yocto        "$YOCTO_TAG"  meta-yocto
 clone https://github.com/agherzan/meta-raspberrypi   "$RPI_BRANCH" meta-raspberrypi
+clone https://github.com/openembedded/meta-openembedded "$OE_BRANCH" meta-openembedded
 
 mkdir -p "$TOP/build/conf"
 
@@ -63,6 +65,7 @@ BBLAYERS ?= " \\
   $TOP/layers/openembedded-core/meta \\
   $TOP/layers/meta-yocto/meta-poky \\
   $TOP/layers/meta-raspberrypi \\
+  $TOP/layers/meta-openembedded/meta-oe \\
   $TOP/meta-plexus \\
 "
 EOF
