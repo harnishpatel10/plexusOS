@@ -1,0 +1,26 @@
+# Build output and caches (huge, machine-specific, re-creatable)
+/build/
+/layers/
+/downloads/
+/sstate-cache/
+/release/
+
+# build/conf/local.conf holds Wi-Fi credentials: it lives under /build/ and
+# must never be committed. Belt and braces:
+local.conf
+*.secret
+
+# Logs and images
+*.log
+*.wic
+*.wic.xz
+*.wic.bmap
+*.img
+*.img.xz
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+__pycache__/
