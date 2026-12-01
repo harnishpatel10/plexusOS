@@ -45,8 +45,9 @@ IMAGE_INSTALL += "kernel-modules"
 IMAGE_INSTALL += "plexus-growfs"
 
 # Tailscale VPN (tailscaled starts at boot; run "sudo tailscale up" once per
-# device to log in).
-IMAGE_INSTALL += "tailscale tailscaled"
+# device to log in). Its firewall rules go into nftables, see
+# tailscale_%.bbappend; the nft tool is here for inspecting and writing rules.
+IMAGE_INSTALL += "tailscale tailscaled nftables"
 
 # Login user with sudo, from build/conf/auto.conf (git-ignored):
 #   PLEXUS_USER, PLEXUS_USER_FULLNAME, PLEXUS_USER_PASSWORD_HASH (openssl passwd -6),
