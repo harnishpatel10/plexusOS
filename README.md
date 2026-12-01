@@ -106,10 +106,10 @@ on top as its own branch.
 
 ```mermaid
 flowchart TB
-    P["Your project<br/><sub>a branch off main</sub>"]
-    M["meta-plexus<br/><sub>distro, image, login, Wi-Fi, fan, Tailscale</sub>"]
-    U["meta-raspberrypi · meta-oe · meta-networking<br/><sub>board support and extra packages</sub>"]
-    C["OpenEmbedded-Core · Poky<br/><sub>toolchain, systemd, base system</sub>"]
+    P["Your project<br/>a branch off main"]
+    M["meta-plexus<br/>distro, image, login, Wi-Fi, fan, Tailscale"]
+    U["meta-raspberrypi · meta-oe · meta-networking<br/>board support and extra packages"]
+    C["OpenEmbedded-Core · Poky<br/>toolchain, systemd, base system"]
     H["Raspberry Pi 4 · Linux 6.18 · aarch64"]
     P --> M --> U --> C --> H
 ```
