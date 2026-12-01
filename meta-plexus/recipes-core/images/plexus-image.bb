@@ -44,6 +44,10 @@ IMAGE_INSTALL += "kernel-modules"
 # First boot: grow the root partition + filesystem to fill the SD card.
 IMAGE_INSTALL += "plexus-growfs"
 
+# Tailscale VPN (tailscaled starts at boot; run "sudo tailscale up" once per
+# device to log in).
+IMAGE_INSTALL += "tailscale tailscaled"
+
 # Login user with sudo, from build/conf/auto.conf (git-ignored):
 #   PLEXUS_USER, PLEXUS_USER_FULLNAME, PLEXUS_USER_PASSWORD_HASH (openssl passwd -6),
 #   PLEXUS_USER_SSH_KEY (public key(s) for ~/.ssh/authorized_keys)
