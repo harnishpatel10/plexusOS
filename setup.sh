@@ -60,6 +60,8 @@ BBLAYERS ?= " \\
   $TOP/layers/meta-yocto/meta-poky \\
   $TOP/layers/meta-raspberrypi \\
   $TOP/layers/meta-openembedded/meta-oe \\
+  $TOP/layers/meta-openembedded/meta-python \\
+  $TOP/layers/meta-openembedded/meta-networking \\
   $TOP/meta-plexus \\
 "
 EOF
