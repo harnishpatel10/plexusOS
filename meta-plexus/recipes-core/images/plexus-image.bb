@@ -51,7 +51,7 @@ IMAGE_INSTALL += "tailscale tailscaled nftables"
 
 # Login user with sudo, from build/conf/auto.conf (git-ignored):
 #   PLEXUS_USER, PLEXUS_USER_FULLNAME, PLEXUS_USER_PASSWORD_HASH (openssl passwd -6),
-#   PLEXUS_USER_SSH_KEY (public key(s) for ~/.ssh/authorized_keys)
+#   PLEXUS_USER_SSH_KEY (public keys for ~/.ssh/authorized_keys; separate several with ";")
 # No user is added when PLEXUS_USER is unset. Members of "wheel" may use sudo;
 # the other groups give hardware access, like Raspberry Pi OS's default user.
 # Root has no password (locked) and can't log in over SSH: use sudo.
@@ -92,7 +92,8 @@ plexus_ssh_key() {
         home=${IMAGE_ROOTFS}/home/${PLEXUS_USER}
         ids=$(awk -F: '$1 == "${PLEXUS_USER}" { print $3 ":" $4 }' ${IMAGE_ROOTFS}/etc/passwd)
         install -d -m 0700 $home/.ssh
-        echo "${PLEXUS_USER_SSH_KEY}" > $home/.ssh/authorized_keys
+        # One key per line; ";" separates keys in the setting.
+        echo "${PLEXUS_USER_SSH_KEY}" | tr ';' '\n' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//; /^$/d' > $home/.ssh/authorized_keys
         chmod 0600 $home/.ssh/authorized_keys
         chown -R $ids $home/.ssh
     fi
