@@ -1,6 +1,6 @@
 # Login banner (shown on every SSH / console login).
 do_install:append() {
-    printf '\n  %s %s (%s)\n  Built by Harnish Patel\n\n' \
+    printf '\n  %s %s (%s)\n  Built by Harnish Patel <harnishpatel1998@gmail.com>\n\n' \
         "${DISTRO_NAME}" "${DISTRO_VERSION}" "${DISTRO_CODENAME}" > ${D}${sysconfdir}/motd
 
     # UTF-8 by default. glibc has C.UTF-8 built in, so no locale packages are
