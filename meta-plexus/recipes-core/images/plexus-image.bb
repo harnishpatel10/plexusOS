@@ -19,6 +19,11 @@ IMAGE_INSTALL += "linux-firmware-rpidistro-bcm43455 plexus-bootconfig"
 # vendor module for the Pi's Cypress chip. regdb lets the country= setting take effect.
 IMAGE_INSTALL += "kernel-module-brcmfmac kernel-module-brcmfmac-cyw wireless-regdb-static"
 
+# Bluetooth: firmware patch for the Pi 4B's BCM4345C0 radio. Without it the
+# kernel logs "BCM: firmware Patch file not found" at every boot and the chip
+# runs its older built-in ROM firmware.
+IMAGE_INSTALL += "bluez-firmware-rpidistro-bcm4345c0-hcd"
+
 # On-device C/C++ development: g++/gcc (GCC), binutils, headers, make; and nano.
 # The -symlinks packages provide the plain g++/gcc/cpp/c++ command names.
 IMAGE_INSTALL += "g++ g++-symlinks gcc-symlinks cpp-symlinks binutils \
